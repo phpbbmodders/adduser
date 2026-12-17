@@ -14,6 +14,16 @@ Lets administrators create user accounts from the ACP.
 - Every account created is recorded in the admin log.
 - Optional copy for the admin (**ACP → Board settings → User registration settings**, off by default): the admin who created accounts gets one email listing them and which welcome email each was sent, without the activation or set-password links.
 
+## Screenshots
+
+<a href="docs/images/screenshots/adduser-add-user.png"><img src="docs/images/screenshots/adduser-add-user.png" alt="The Add User page in the ACP" width="640" height="518"></a>
+
+<a href="docs/images/screenshots/adduser-csv-check.png"><img src="docs/images/screenshots/adduser-csv-check.png" alt="The Add users from CSV check page with ready and skipped rows" width="640" height="451"></a>
+
+<a href="docs/images/screenshots/adduser-acp-admin-copy.png"><img src="docs/images/screenshots/adduser-acp-admin-copy.png" alt="The Send a copy of Add User welcome emails setting" width="640" height="351"></a>
+
+More, with captions: [all screenshots](docs/images/screenshots/README.md).
+
 ## Requirements
 
 - phpBB 3.3.19 or later; phpBB 4.0 works too (tested with its development version)
