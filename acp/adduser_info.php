@@ -31,6 +31,17 @@ class adduser_info
 					'auth'	=> 'ext_phpbbmodders/adduser && acl_a_user',
 					'cat'	=> ['ACP_CAT_USERS'],
 				],
+				// Founders only: the listener hides these from other administrators
+				'export'	=> [
+					'title'	=> 'ACP_ADDUSER_EXPORT',
+					'auth'	=> 'ext_phpbbmodders/adduser && acl_a_user',
+					'cat'	=> ['ACP_CAT_USERS'],
+				],
+				'exports'	=> [
+					'title'	=> 'ACP_ADDUSER_EXPORTS',
+					'auth'	=> 'ext_phpbbmodders/adduser && acl_a_user',
+					'cat'	=> ['ACP_CAT_USERS'],
+				],
 			],
 		];
 	}

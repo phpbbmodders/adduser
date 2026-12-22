@@ -29,9 +29,21 @@ class listener_test extends \phpbb_test_case
 		}
 	}
 
-	public function test_subscribes_to_the_board_settings_event()
+	/**
+	 * @param int $user_type Type of the user viewing the ACP
+	 * @return listener
+	 */
+	protected function get_listener($user_type = USER_FOUNDER)
 	{
-		$this->assertSame(['core.acp_board_config_edit_add'], array_keys(listener::getSubscribedEvents()));
+		$user = $this->getMockBuilder('\phpbb\user')->disableOriginalConstructor()->getMock();
+		$user->data = ['user_type' => $user_type];
+
+		return new listener($user);
+	}
+
+	public function test_subscribes_to_the_board_settings_and_module_events()
+	{
+		$this->assertSame(['core.acp_board_config_edit_add', 'core.modify_module_row'], array_keys(listener::getSubscribedEvents()));
 	}
 
 	/**
@@ -61,7 +73,7 @@ class listener_test extends \phpbb_test_case
 	{
 		$event = $this->board_settings_event('registration');
 
-		(new listener())->add_admin_copy_setting($event);
+		$this->get_listener()->add_admin_copy_setting($event);
 
 		$this->assertSame(
 			['legend1', 'new_member_post_limit', 'new_member_group_default', 'adduser_admin_copy', 'min_name_chars'],
@@ -75,8 +87,47 @@ class listener_test extends \phpbb_test_case
 		$event = $this->board_settings_event('settings');
 		$before = $event['display_vars'];
 
-		(new listener())->add_admin_copy_setting($event);
+		$this->get_listener()->add_admin_copy_setting($event);
 
 		$this->assertSame($before, $event['display_vars']);
+	}
+
+	/**
+	 * @param string $basename Module basename
+	 * @param string $mode     Module mode
+	 * @return \phpbb\event\data
+	 */
+	protected function module_row_event($basename, $mode)
+	{
+		return new \phpbb\event\data([
+			'module_row'	=> ['name' => $basename, 'mode' => $mode, 'display' => 1],
+		]);
+	}
+
+	public static function module_row_data()
+	{
+		$basename = '\\phpbbmodders\\adduser\\acp\\adduser_module';
+
+		return [
+			'export page, admin'			=> [$basename, 'export', USER_NORMAL, 0],
+			'export files page, admin'		=> [$basename, 'exports', USER_NORMAL, 0],
+			'stored without backslash'		=> [ltrim($basename, '\\'), 'exports', USER_NORMAL, 0],
+			'export page, founder'			=> [$basename, 'export', USER_FOUNDER, 1],
+			'add user page, admin'			=> [$basename, 'main', USER_NORMAL, 1],
+			'csv page, admin'				=> [$basename, 'csv', USER_NORMAL, 1],
+			'other module, same mode'		=> ['\\other\\ext\\acp\\main_module', 'export', USER_NORMAL, 1],
+		];
+	}
+
+	/**
+	 * @dataProvider module_row_data
+	 */
+	public function test_export_pages_are_hidden_from_non_founders($basename, $mode, $user_type, $display)
+	{
+		$event = $this->module_row_event($basename, $mode);
+
+		$this->get_listener($user_type)->hide_founder_modules($event);
+
+		$this->assertSame($display, $event['module_row']['display']);
 	}
 }

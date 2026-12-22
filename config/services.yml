@@ -1,5 +1,7 @@
 services:
     phpbbmodders.adduser.listener:
         class: phpbbmodders\adduser\event\listener
+        arguments:
+            - '@user'
         tags:
             - { name: event.listener }

@@ -39,6 +39,23 @@ class ext extends \phpbb\extension\base
 	}
 
 	/**
+	 * When the extension's data is deleted, also delete the user export
+	 * files and their folder, store/phpbbmodders_adduser/.
+	 *
+	 * @param mixed $old_state State returned by the previous call, false on the first
+	 * @return mixed
+	 */
+	public function purge_step($old_state)
+	{
+		if ($old_state === false)
+		{
+			(new export_store($this->container->getParameter('core.root_path')))->remove_all();
+		}
+
+		return parent::purge_step($old_state);
+	}
+
+	/**
 	 * Require phpBB 3.3.19 due to several security fixes in the phpBB software.
 	 *
 	 * @return bool

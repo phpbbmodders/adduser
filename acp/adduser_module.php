@@ -100,6 +100,26 @@ class adduser_module
 			return;
 		}
 
+		if ($mode === 'export' || $mode === 'exports')
+		{
+			// A list of every member's email address is for founders only.
+			// The listener hides these pages from other administrators.
+			if ($this->user->data['user_type'] != USER_FOUNDER)
+			{
+				trigger_error($this->language->lang('ADDUSER_EXPORT_FOUNDERS_ONLY') . adm_back_link($this->get_module_url('main')), E_USER_WARNING);
+			}
+
+			if ($mode === 'export')
+			{
+				$this->export_page();
+			}
+			else
+			{
+				$this->exports_page();
+			}
+			return;
+		}
+
 		$admin_activate = ($request->variable('activate', 0)) ? (($this->config['require_activation'] == USER_ACTIVATION_ADMIN) ? true : false) : false;
 		$group_selected = $request->variable('group', 0);
 		$default_group = $this->read_default_group_choice();
@@ -1251,6 +1271,267 @@ class adduser_module
 		$messenger->assign_vars($vars);
 		$messenger->send(NOTIFY_EMAIL);
 		$messenger->save_queue();
+	}
+
+	/**
+	 * Mode "export": write the board's users to a CSV file in
+	 * store/phpbbmodders_adduser/, in the format the CSV page reads.
+	 *
+	 * @return void
+	 */
+	protected function export_page()
+	{
+		$this->tpl_name = 'acp_adduser_export';
+		$this->page_title = $this->language->lang('ACP_ADDUSER_EXPORT');
+
+		add_form_key('acp_adduser_export');
+
+		$include_inactive = (bool) $this->request->variable('include_inactive', 0);
+		$group_id = $this->request->variable('group', 0);
+		$groups = $this->get_export_groups();
+		$error = [];
+
+		if ($this->request->is_set_post('export'))
+		{
+			if (!check_form_key('acp_adduser_export'))
+			{
+				trigger_error($this->language->lang('FORM_INVALID') . adm_back_link($this->u_action), E_USER_WARNING);
+			}
+
+			if ($group_id && !isset($groups[$group_id]))
+			{
+				$error[] = $this->language->lang('ADDUSER_EXPORT_GROUP_INVALID');
+			}
+
+			if (!count($error))
+			{
+				$exporter = new \phpbbmodders\adduser\user_export($this->db, USERS_TABLE, USER_GROUP_TABLE);
+				$with_birthday = (bool) $this->config['allow_birthdays'];
+
+				try
+				{
+					$file = $this->get_export_store()->create(function ($handle) use ($exporter, $include_inactive, $group_id, $with_birthday) {
+						return $exporter->write($handle, $include_inactive, $group_id, $with_birthday);
+					});
+				}
+				catch (\RuntimeException $e)
+				{
+					trigger_error($this->language->lang('ADDUSER_EXPORT_WRITE_FAILED', \phpbbmodders\adduser\export_store::DIRECTORY) . adm_back_link($this->u_action), E_USER_WARNING);
+				}
+
+				$this->log->add('admin', $this->user->data['user_id'], $this->user->ip, 'LOG_ADDUSER_EXPORT_CREATED', false, [$file['users'], $file['name']]);
+
+				$message = [
+					$this->language->lang('ADDUSER_EXPORT_CREATED', $file['users']),
+					'<a href="' . $this->get_download_url($file['name']) . '">' . $this->language->lang('ADDUSER_EXPORT_DOWNLOAD') . '</a>',
+					'<a href="' . $this->get_module_url('exports') . '">' . $this->language->lang('ACP_ADDUSER_EXPORTS') . '</a>',
+				];
+
+				trigger_error(implode('<br>', $message) . adm_back_link($this->u_action));
+			}
+		}
+
+		$s_group_options = '<option value="0">' . $this->language->lang('ADDUSER_EXPORT_ALL_GROUPS') . '</option>';
+
+		foreach ($groups as $row)
+		{
+			$s_group_options .= '<option' . (($row['group_type'] == GROUP_SPECIAL) ? ' class="sep"' : '') . ' value="' . (int) $row['group_id'] . '"' . (($row['group_id'] == $group_id) ? ' selected="selected"' : '') . '>' . $this->get_group_name($row) . '</option>';
+		}
+
+		$this->template->assign_vars([
+			'ERROR'					=> implode('<br>', $error),
+			'L_EXPORT_COLUMNS'		=> $this->language->lang('ADDUSER_EXPORT_COLUMNS_EXPLAIN', implode(', ', \phpbbmodders\adduser\user_export::columns((bool) $this->config['allow_birthdays'])), self::CSV_MAX_ROWS),
+
+			'S_GROUP_OPTIONS'		=> $s_group_options,
+			'S_INCLUDE_INACTIVE'	=> $include_inactive,
+
+			'U_ACTION'				=> $this->u_action,
+			'U_EXPORTS'				=> $this->get_module_url('exports'),
+		]);
+	}
+
+	/**
+	 * Mode "exports": list the export files, download them and delete them.
+	 *
+	 * @return void
+	 */
+	protected function exports_page()
+	{
+		$this->tpl_name = 'acp_adduser_exports';
+		$this->page_title = $this->language->lang('ACP_ADDUSER_EXPORTS');
+
+		$store = $this->get_export_store();
+		$action = $this->request->variable('action', '');
+
+		if ($action === 'download')
+		{
+			$this->send_export($this->request->variable('file', ''));
+		}
+
+		$delete_all = $this->request->is_set_post('delete_all');
+
+		if ($delete_all || $this->request->is_set_post('delete_marked'))
+		{
+			$names = $delete_all ? array_column($store->list_files(), 'name') : $this->request->variable('mark', ['']);
+			$names = array_values(array_unique(array_filter($names, ['\phpbbmodders\adduser\export_store', 'is_valid_name'])));
+
+			if (!count($names))
+			{
+				trigger_error($this->language->lang('ADDUSER_EXPORTS_NONE_SELECTED') . adm_back_link($this->u_action), E_USER_WARNING);
+			}
+
+			if (confirm_box(true))
+			{
+				$deleted = 0;
+
+				foreach ($names as $name)
+				{
+					if ($store->delete($name))
+					{
+						$this->log->add('admin', $this->user->data['user_id'], $this->user->ip, 'LOG_ADDUSER_EXPORT_DELETED', false, [$name]);
+						$deleted++;
+					}
+				}
+
+				trigger_error($this->language->lang('ADDUSER_EXPORTS_DELETED', $deleted) . adm_back_link($this->u_action));
+			}
+			else
+			{
+				// The confirmation carries the exact names, so "delete all"
+				// never takes a file made after the admin looked at the list
+				confirm_box(false, $this->language->lang('ADDUSER_EXPORTS_DELETE_CONFIRM', count($names)), build_hidden_fields([
+					'mark'			=> $names,
+					'delete_marked'	=> 1,
+				]));
+			}
+		}
+
+		add_form_key('acp_adduser_exports');
+
+		foreach ($store->list_files() as $file)
+		{
+			$this->template->assign_block_vars('export_files', [
+				'NAME'			=> $file['name'],
+				'DATE'			=> $this->user->format_date($file['time']),
+				'SIZE'			=> get_formatted_filesize($file['size']),
+				'USERS'			=> $file['users'],
+				'U_DOWNLOAD'	=> $this->get_download_url($file['name']),
+			]);
+		}
+
+		$this->template->assign_vars([
+			'L_EXPORTS_EXPLAIN'	=> $this->language->lang('ADDUSER_EXPORTS_EXPLAIN', \phpbbmodders\adduser\export_store::DIRECTORY),
+			'U_ACTION'			=> $this->u_action,
+			'U_EXPORT'			=> $this->get_module_url('export'),
+		]);
+	}
+
+	/**
+	 * Send an export file to the browser and end the request.
+	 *
+	 * @param string $name File name from the request
+	 * @return void
+	 */
+	protected function send_export($name)
+	{
+		if (!check_link_hash($this->request->variable('hash', ''), 'adduser_export_download'))
+		{
+			trigger_error($this->language->lang('FORM_INVALID') . adm_back_link($this->u_action), E_USER_WARNING);
+		}
+
+		$path = $this->get_export_store()->get_path($name);
+
+		if ($path === null || !is_file($path) || !is_readable($path))
+		{
+			trigger_error($this->language->lang('ADDUSER_EXPORT_NOT_FOUND') . adm_back_link($this->u_action), E_USER_WARNING);
+		}
+
+		$this->log->add('admin', $this->user->data['user_id'], $this->user->ip, 'LOG_ADDUSER_EXPORT_DOWNLOADED', false, [$name]);
+
+		// The name without its random part, e.g. users-20261221-143000.csv
+		$download_name = preg_replace('/-[0-9a-f]{16}\.csv$/', '.csv', $name);
+
+		// Drop anything the ACP has buffered so far, so only the file is sent
+		while (ob_get_level())
+		{
+			ob_end_clean();
+		}
+
+		header('Content-Type: text/csv; charset=UTF-8');
+		header('Content-Disposition: attachment; filename="' . $download_name . '"');
+		header('Content-Length: ' . filesize($path));
+		header('Cache-Control: private, no-store');
+		header('X-Content-Type-Options: nosniff');
+
+		readfile($path);
+
+		garbage_collection();
+		exit_handler();
+	}
+
+	/**
+	 * @return \phpbbmodders\adduser\export_store
+	 */
+	protected function get_export_store()
+	{
+		return new \phpbbmodders\adduser\export_store($this->phpbb_root_path);
+	}
+
+	/**
+	 * Groups the export can be limited to: all but bots and guests.
+	 *
+	 * @return array Group rows keyed by group_id
+	 */
+	protected function get_export_groups()
+	{
+		$sql = 'SELECT group_name, group_id, group_type
+			FROM ' . GROUPS_TABLE . '
+			WHERE ' . $this->db->sql_in_set('group_name', ['BOTS', 'GUESTS'], true) . '
+			ORDER BY group_type DESC, group_name ASC';
+		$result = $this->db->sql_query($sql);
+
+		$groups = [];
+
+		while ($row = $this->db->sql_fetchrow($result))
+		{
+			$groups[(int) $row['group_id']] = $row;
+		}
+		$this->db->sql_freeresult($result);
+
+		return $groups;
+	}
+
+	/**
+	 * Display name of a group: the language string for special groups.
+	 *
+	 * @param array $row Group row with group_name and group_type
+	 * @return string
+	 */
+	protected function get_group_name(array $row)
+	{
+		return ($row['group_type'] == GROUP_SPECIAL) ? $this->language->lang('G_' . $row['group_name']) : $row['group_name'];
+	}
+
+	/**
+	 * URL of one of this module's pages.
+	 *
+	 * @param string $mode Module mode
+	 * @return string
+	 */
+	protected function get_module_url($mode)
+	{
+		return append_sid("{$this->phpbb_admin_path}index.{$this->php_ext}", 'i=-phpbbmodders-adduser-acp-adduser_module&amp;mode=' . $mode);
+	}
+
+	/**
+	 * Download link of an export file.
+	 *
+	 * @param string $name File name
+	 * @return string
+	 */
+	protected function get_download_url($name)
+	{
+		return $this->get_module_url('exports') . '&amp;action=download&amp;file=' . urlencode($name) . '&amp;hash=' . generate_link_hash('adduser_export_download');
 	}
 
 	/**
