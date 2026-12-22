@@ -136,6 +136,48 @@ $lang = array_merge($lang, [
 	'ADDUSER_CSV_LANG_NOT_AVAILABLE'	=> 'The Add User emails are not available in the language “%s”.',
 	'ADDUSER_CSV_DATA_INVALID'			=> 'The checked rows were changed or are incomplete. Upload the file again.',
 
+	// Export users to CSV (founders only)
+	'ACP_ADDUSER_EXPORT'				=> 'Export users to CSV',
+	'ACP_ADDUSER_EXPORTS'				=> 'User export files',
+	'ADDUSER_EXPORT_USERS'				=> 'Export users to CSV',
+	'ADDUSER_EXPORT_USERS_EXPLAIN'		=> 'Save a list of the board’s users as a CSV file, to download now or later from User export files. The file holds every chosen user’s email address, so only founders can export, download or delete files. Bots are never exported, and passwords never are.',
+	'ADDUSER_EXPORT_COLUMNS_EXPLAIN'	=> 'Columns: %1$s. They are the columns Add users from CSV reads, so a file can be used to add the same users to another board, at most %2$d rows per upload.',
+	'ADDUSER_EXPORT_OPTIONS'			=> 'Users to export',
+	'ADDUSER_EXPORT_INCLUDE_INACTIVE'	=> 'Include inactive users',
+	'ADDUSER_EXPORT_INCLUDE_INACTIVE_EXPLAIN'	=> 'Active users and founders are always exported. Choose yes to add users who are not activated or were deactivated.',
+	'ADDUSER_EXPORT_GROUP_EXPLAIN'		=> 'Export only the members of one group. Members still waiting for approval are left out.',
+	'ADDUSER_EXPORT_ALL_GROUPS'			=> 'All users',
+	'ADDUSER_EXPORT_SUBMIT'				=> 'Export',
+	'ADDUSER_EXPORT_GROUP_INVALID'		=> 'The chosen group does not exist.',
+	'ADDUSER_EXPORT_CREATED'			=> [
+		0	=> 'The export file was saved. No users matched.',
+		1	=> 'The export file was saved with %d user.',
+		2	=> 'The export file was saved with %d users.',
+	],
+	'ADDUSER_EXPORT_DOWNLOAD'			=> 'Download',
+	'ADDUSER_EXPORT_WRITE_FAILED'		=> 'The export file could not be saved. Check that the web server can write to the %s folder.',
+	'ADDUSER_EXPORT_NOT_FOUND'			=> 'The export file does not exist. It may have been deleted.',
+	'ADDUSER_EXPORT_FOUNDERS_ONLY'		=> 'Only board founders can export users or manage export files.',
+
+	'ADDUSER_EXPORTS_EXPLAIN'			=> 'Export files are kept in the %s folder until you delete them. The web server does not serve that folder directly; download files from here. Delete files you no longer need: each holds users’ email addresses.',
+	'ADDUSER_EXPORTS_CREATED'			=> 'Created',
+	'ADDUSER_EXPORTS_USERS'				=> 'Users',
+	'ADDUSER_EXPORTS_FILE'				=> 'File',
+	'ADDUSER_EXPORTS_EMPTY'				=> 'There are no export files.',
+	'ADDUSER_EXPORTS_NONE_SELECTED'		=> 'No export files were selected.',
+	'ADDUSER_EXPORTS_DELETE_CONFIRM'	=> [
+		1	=> 'Delete %d export file? This cannot be undone.',
+		2	=> 'Delete %d export files? This cannot be undone.',
+	],
+	'ADDUSER_EXPORTS_DELETED'			=> [
+		0	=> 'No export files were deleted.',
+		1	=> '%d export file was deleted.',
+		2	=> '%d export files were deleted.',
+	],
+
 	// ACP Logs
 	'LOG_USER_ADDED'	=> '<strong>New user created</strong><br>» %s',
+	'LOG_ADDUSER_EXPORT_CREATED'	=> '<strong>Users exported to CSV</strong><br>» %1$d users in %2$s',
+	'LOG_ADDUSER_EXPORT_DOWNLOADED'	=> '<strong>User export file downloaded</strong><br>» %s',
+	'LOG_ADDUSER_EXPORT_DELETED'	=> '<strong>User export file deleted</strong><br>» %s',
 ]);

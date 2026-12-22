@@ -1,0 +1,39 @@
+{% include 'overall_header.html' %}
+
+<h1>{{ lang('ADDUSER_EXPORT_USERS') }}</h1>
+<p>{{ lang('ADDUSER_EXPORT_USERS_EXPLAIN') }}</p>
+<p>{{ L_EXPORT_COLUMNS }}</p>
+<p><a href="{{ U_EXPORTS }}">{{ lang('ACP_ADDUSER_EXPORTS') }}</a></p>
+
+{% if ERROR %}
+<div class="errorbox">
+	<h3>{{ lang('WARNING') }}</h3>
+	<p>{{ ERROR }}</p>
+</div>
+{% endif %}
+
+<form id="adduser_export" method="post" action="{{ U_ACTION }}">
+
+	<fieldset>
+		<legend>{{ lang('ADDUSER_EXPORT_OPTIONS') }}</legend>
+		<dl>
+			<dt><label for="include_inactive">{{ lang('ADDUSER_EXPORT_INCLUDE_INACTIVE') ~ lang('COLON') }}</label><br><span>{{ lang('ADDUSER_EXPORT_INCLUDE_INACTIVE_EXPLAIN') }}</span></dt>
+			<dd>
+				<label><input type="radio" class="radio" name="include_inactive" value="1"{% if S_INCLUDE_INACTIVE %} id="include_inactive" checked="checked"{% endif %} /> {{ lang('YES') }}</label>
+				<label><input type="radio" class="radio" name="include_inactive" value="0"{% if not S_INCLUDE_INACTIVE %} id="include_inactive" checked="checked"{% endif %} /> {{ lang('NO') }}</label>
+			</dd>
+		</dl>
+		<dl>
+			<dt><label for="group">{{ lang('GROUP') ~ lang('COLON') }}</label><br><span>{{ lang('ADDUSER_EXPORT_GROUP_EXPLAIN') }}</span></dt>
+			<dd><select id="group" name="group">{{ S_GROUP_OPTIONS }}</select></dd>
+		</dl>
+	</fieldset>
+
+	<fieldset class="quick">
+		<input class="button1" type="submit" name="export" value="{{ lang('ADDUSER_EXPORT_SUBMIT') }}" />
+		{{ S_FORM_TOKEN }}
+	</fieldset>
+
+</form>
+
+{% include 'overall_footer.html' %}

@@ -17,11 +17,49 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  */
 class listener implements EventSubscriberInterface
 {
+	/** @var string[] Module modes only founders may see */
+	const FOUNDER_MODES = ['export', 'exports'];
+
+	/** @var \phpbb\user */
+	protected $user;
+
+	/**
+	 * @param \phpbb\user $user
+	 */
+	public function __construct(\phpbb\user $user)
+	{
+		$this->user = $user;
+	}
+
 	public static function getSubscribedEvents()
 	{
 		return [
 			'core.acp_board_config_edit_add'	=> 'add_admin_copy_setting',
+			'core.modify_module_row'			=> 'hide_founder_modules',
 		];
+	}
+
+	/**
+	 * Hide the Export users to CSV and User export files pages from the menu
+	 * of administrators who are not founders. The pages check for a founder
+	 * themselves too; this only keeps the menu from offering them.
+	 *
+	 * @param \phpbb\event\data $event core.modify_module_row data
+	 * @return void
+	 */
+	public function hide_founder_modules($event)
+	{
+		$module_row = $event['module_row'];
+
+		if (ltrim($module_row['name'], '\\') !== 'phpbbmodders\\adduser\\acp\\adduser_module'
+			|| !in_array($module_row['mode'], self::FOUNDER_MODES, true)
+			|| $this->user->data['user_type'] == USER_FOUNDER)
+		{
+			return;
+		}
+
+		$module_row['display'] = 0;
+		$event['module_row'] = $module_row;
 	}
 
 	/**

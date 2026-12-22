@@ -1,0 +1,44 @@
+{% include 'overall_header.html' %}
+
+<h1>{{ lang('ACP_ADDUSER_EXPORTS') }}</h1>
+<p>{{ L_EXPORTS_EXPLAIN }}</p>
+<p><a href="{{ U_EXPORT }}">{{ lang('ADDUSER_EXPORT_USERS') }}</a></p>
+
+{% if export_files %}
+<form id="adduser_exports" method="post" action="{{ U_ACTION }}">
+
+	<table class="table1 zebra-table">
+		<thead>
+		<tr>
+			<th scope="col">{{ lang('ADDUSER_EXPORTS_CREATED') }}</th>
+			<th scope="col">{{ lang('ADDUSER_EXPORTS_USERS') }}</th>
+			<th scope="col">{{ lang('FILESIZE') }}</th>
+			<th scope="col">{{ lang('ADDUSER_EXPORTS_FILE') }}</th>
+			<th scope="col">{{ lang('MARK') }}</th>
+		</tr>
+		</thead>
+		<tbody>
+		{% for file in export_files %}
+		<tr>
+			<td>{{ file.DATE }}</td>
+			<td>{{ file.USERS }}</td>
+			<td>{{ file.SIZE }}</td>
+			<td><a href="{{ file.U_DOWNLOAD }}">{{ lang('ADDUSER_EXPORT_DOWNLOAD') }}</a></td>
+			<td class="mark"><input type="checkbox" class="radio" name="mark[]" value="{{ file.NAME }}" aria-label="{{ lang('MARK') }}: {{ file.DATE }}" /></td>
+		</tr>
+		{% endfor %}
+		</tbody>
+	</table>
+
+	<fieldset class="quick">
+		<input class="button2" type="submit" name="delete_marked" value="{{ lang('DELETE_MARKED') }}" />
+		<input class="button2" type="submit" name="delete_all" value="{{ lang('DELETE_ALL') }}" />
+		{{ S_FORM_TOKEN }}
+	</fieldset>
+
+</form>
+{% else %}
+<p><strong>{{ lang('ADDUSER_EXPORTS_EMPTY') }}</strong></p>
+{% endif %}
+
+{% include 'overall_footer.html' %}
