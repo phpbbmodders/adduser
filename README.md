@@ -20,9 +20,11 @@ Lets administrators create user accounts from the ACP.
 
 <a href="docs/images/screenshots/adduser-add-user.png"><img src="docs/images/screenshots/adduser-add-user.png" alt="The Add User page in the ACP" width="640" height="518"></a>
 
-<a href="docs/images/screenshots/adduser-csv-check.png"><img src="docs/images/screenshots/adduser-csv-check.png" alt="The Add users from CSV check page with ready and skipped rows" width="640" height="451"></a>
+<a href="docs/images/screenshots/adduser-csv-check.png"><img src="docs/images/screenshots/adduser-csv-check.png" alt="The Add users from CSV check page with ready and skipped rows" width="640" height="450"></a>
 
 <a href="docs/images/screenshots/adduser-acp-admin-copy.png"><img src="docs/images/screenshots/adduser-acp-admin-copy.png" alt="The Send a copy of Add User welcome emails setting" width="640" height="351"></a>
+
+<a href="docs/images/screenshots/adduser-export.png"><img src="docs/images/screenshots/adduser-export.png" alt="The founder-only Export users to CSV page" width="640" height="450"></a>
 
 More, with captions: [all screenshots](docs/images/screenshots/README.md).
 
